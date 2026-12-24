@@ -28,6 +28,13 @@
     from { transform: translate(-14px, 0) rotate(-8deg) scale(.95); }
     to   { transform: translate(14px, -18px) rotate(8deg) scale(1.05); }
   }
+  body.revealed main { animation: wobble .9s ease-in-out infinite alternate; }
+  @keyframes wobble { from { transform: rotate(-2deg); } to { transform: rotate(2deg) scale(1.03); } }
+  h1 { animation: rainbow 4s linear infinite; color: #e00; }
+  @keyframes rainbow { to { filter: hue-rotate(360deg); } }
+  .drop { position: fixed; top: -60px; z-index: 3; font-size: 36px; pointer-events: none;
+          animation: fall 3s linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
   video { width: 100%; max-height: 70vh; background: #000; }
 </style>
 </head>
@@ -63,11 +70,37 @@
       addPopup();
       playAll();
     };
-    box.onclick = function (e) { e.stopPropagation(); addPopup(); playAll(); };
+    box.onclick = function (e) { e.stopPropagation(); addPopup(); playAll(); emojiRain(); };
+    box.querySelector("b").textContent = taunts[Math.floor(Math.random() * taunts.length)];
+    // the close button dodges the first two attempts
+    var x = box.querySelector("button"), dodges = 0;
+    x.addEventListener("pointerdown", function () {
+      if (dodges++ < 2) {
+        box.style.left = Math.random() * Math.max(0, innerWidth - 240) + "px";
+        box.style.top = Math.random() * Math.max(0, innerHeight - 220) + "px";
+      }
+    });
     document.body.appendChild(box);
     var mini = box.querySelector("video");
     mini.muted = false;
     mini.play().catch(function () {});
+  }
+
+  var taunts = ["YOU JUST GOT RICKROLLED", "BRO REALLY TAPPED AGAIN", "STILL HERE? \uD83D\uDC80",
+                "SKILL ISSUE", "NICE TRY LOL", "RICK SAYS HI \uD83D\uDC4B"];
+
+  function emojiRain() {
+    var icons = ["\uD83D\uDD7A", "\uD83C\uDFB5", "\uD83E\uDD23", "\uD83C\uDF89", "\uD83D\uDC83"];
+    for (var i = 0; i < 12; i++) {
+      var d = document.createElement("span");
+      d.className = "drop";
+      d.textContent = icons[i % icons.length];
+      d.style.left = Math.random() * 90 + "vw";
+      d.style.animationDelay = Math.random() + "s";
+      d.addEventListener("animationend", function () { this.remove(); });
+      document.body.appendChild(d);
+    }
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);   // Android only
   }
 
   // Retried on every tap, in case the phone blocked or paused the sound
@@ -91,7 +124,7 @@
 
   // After the reveal, any further click opens another popup
   document.addEventListener("click", function () {
-    if (document.body.classList.contains("revealed")) { addPopup(); playAll(); }
+    if (document.body.classList.contains("revealed")) { addPopup(); playAll(); emojiRain(); }
   });
 
   blank.addEventListener("click", function (e) {
@@ -105,6 +138,7 @@
     document.title = "YOU GOT RICKROLLED";
     document.querySelectorAll(".extra").forEach(function (v) { v.muted = false; v.play().catch(function () {}); });
     addPopup();
+    emojiRain();
     if (playing) playing.catch(function () {});    // ignore a blocked play
   });
 </script>
