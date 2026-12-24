@@ -23,11 +23,16 @@
   .pop { position: fixed; z-index: 1; width: 220px; background: #fefefe; border: 2px solid #888;
          box-shadow: 0 4px 16px rgba(0,0,0,.4); padding: 8px; }
   .pop button { float: right; font-size: 28px; border: 0; background: none; cursor: pointer; }
-  .pop { animation: dance .6s ease-in-out infinite alternate; cursor: pointer; }
-  @keyframes dance {
-    from { transform: translate(-14px, 0) rotate(-8deg) scale(.95); }
-    to   { transform: translate(14px, -18px) rotate(8deg) scale(1.05); }
+  .pop { cursor: pointer; }
+  .float { animation: float 4s ease-in-out infinite alternate; }
+  @keyframes float {
+    0%   { transform: translate(0, 0); }
+    33%  { transform: translate(60px, -80px); }
+    66%  { transform: translate(-70px, -30px); }
+    100% { transform: translate(30px, 70px); }
   }
+  .spin { animation: spin 3s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   body.revealed main { animation: wobble .9s ease-in-out infinite alternate; }
   @keyframes wobble { from { transform: rotate(-2deg); } to { transform: rotate(2deg) scale(1.03); } }
   h1 { animation: rainbow 4s linear infinite; color: #e00; }
@@ -46,6 +51,7 @@
     <p>Yo how do you like my epic website</p>
     <h1>LOL U GOT RICKROLLED</h1>
     <video id="rick" src="rickroll3.mp4" preload="auto" loop playsinline disablepictureinpicture></video>
+    <p><button id="share" style="font-size:20px;padding:10px 16px">Copy the link and get a friend</button></p>
     <p>It's just a prank. Close the tab to stop it.</p>
   </main>
 </div>
@@ -56,10 +62,12 @@
   var blank = document.getElementById("blank");
   var video = document.getElementById("rick");
 
+  var nextStyle = 0;  // popups take turns: floating, spinning
+
   // Popups drawn inside the page: no browser blocking, and closing the tab ends them
   function addPopup() {
     var box = document.createElement("div");
-    box.className = "pop";
+    box.className = "pop " + (nextStyle++ % 2 ? "spin" : "float");
     box.innerHTML = '<button aria-label="Close">&times;</button><p><b>YOU JUST GOT RICKROLLED</b></p><video src="rickroll3.mp4" loop playsinline style="width:100%"></video>';
     box.style.left = Math.random() * Math.max(0, innerWidth - 240) + "px";
     box.style.top = Math.random() * Math.max(0, innerHeight - 220) + "px";
@@ -103,6 +111,31 @@
     if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 400]);   // Android only
   }
 
+  // Extras a tap unlocks; each is skipped where the browser doesn't support it
+  function goBig() {
+    var root = document.documentElement;
+    if (root.requestFullscreen) root.requestFullscreen().catch(function () {});
+    if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function () {});
+  }
+
+  function shout() {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance("Ha ha! You just got rick rolled!"));
+  }
+
+  // Shaking the phone brings more popups and rain
+  var lastShake = 0;
+  addEventListener("devicemotion", function (e) {
+    var a = e.acceleration;
+    if (!a || !document.body.classList.contains("revealed")) return;
+    if (Math.abs(a.x) + Math.abs(a.y) + Math.abs(a.z) > 20 && Date.now() - lastShake > 800) {
+      lastShake = Date.now();
+      addPopup();
+      emojiRain();
+    }
+  });
+
   // Retried on every tap, in case the phone blocked or paused the sound
   function playAll() {
     document.querySelectorAll("video").forEach(function (v) {
@@ -127,6 +160,16 @@
     if (document.body.classList.contains("revealed")) { addPopup(); playAll(); emojiRain(); }
   });
 
+  // Copies only when this labelled button is tapped
+  document.getElementById("share").onclick = function (e) {
+    e.stopPropagation();
+    var button = this;
+    if (!navigator.clipboard) { button.textContent = "Copy it from the address bar"; return; }
+    navigator.clipboard.writeText(location.href).then(
+      function () { button.textContent = "Link copied!"; },
+      function () { button.textContent = "Copy it from the address bar"; });
+  };
+
   blank.addEventListener("click", function (e) {
     e.stopPropagation();
     if (++clicks < needed) { addHiddenVideo(); return; }
@@ -139,6 +182,8 @@
     document.querySelectorAll(".extra").forEach(function (v) { v.muted = false; v.play().catch(function () {}); });
     addPopup();
     emojiRain();
+    goBig();
+    shout();
     if (playing) playing.catch(function () {});    // ignore a blocked play
   });
 </script>
