@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>&#8203;</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; min-height: 100%; background: #fff; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    text-align: center;
+    touch-action: manipulation;           /* no double-tap zoom */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+  #blank { position: fixed; inset: 0; background: #fff; z-index: 2; }
+  #site { visibility: hidden; overflow: hidden; height: 100vh; }
+  body.revealed { background: url("youjustgotrickd.jpg"); cursor: url("rick.PNG"), auto; }
+  body.revealed #site { visibility: visible; overflow: visible; height: auto; }
+  body.revealed #blank { display: none; }
+  main { background: #fff; max-width: 800px; margin: 0 auto; padding: 16px; transform: rotate(0.4deg); }
+  .pop { position: fixed; z-index: 1; width: 220px; background: #fefefe; border: 2px solid #888;
+         box-shadow: 0 4px 16px rgba(0,0,0,.4); padding: 8px; }
+  .pop button { float: right; font-size: 28px; border: 0; background: none; cursor: pointer; }
+  .pop { animation: dance .6s ease-in-out infinite alternate; cursor: pointer; }
+  @keyframes dance {
+    from { transform: translate(-14px, 0) rotate(-8deg) scale(.95); }
+    to   { transform: translate(14px, -18px) rotate(8deg) scale(1.05); }
+  }
+  video { width: 100%; max-height: 70vh; background: #000; }
+</style>
+</head>
+<body>
+<div id="blank"></div>
+
+<div id="site">
+  <main>
+    <p>Yo how do you like my epic website</p>
+    <h1>LOL U GOT RICKROLLED</h1>
+    <video id="rick" src="rickroll3.mp4" preload="auto" loop playsinline disablepictureinpicture></video>
+    <p>It's just a prank. Close the tab to stop it.</p>
+  </main>
+</div>
+
+<script>
+  var needed = 4 + Math.floor(Math.random() * 2);  // 4 or 5 clicks
+  var clicks = 0;
+  var blank = document.getElementById("blank");
+  var video = document.getElementById("rick");
+
+  // Popups drawn inside the page: no browser blocking, and closing the tab ends them
+  function addPopup() {
+    var box = document.createElement("div");
+    box.className = "pop";
+    box.innerHTML = '<button aria-label="Close">&times;</button><p><b>YOU JUST GOT RICKROLLED</b></p><video src="rickroll3.mp4" loop playsinline style="width:100%"></video>';
+    box.style.left = Math.random() * Math.max(0, innerWidth - 240) + "px";
+    box.style.top = Math.random() * Math.max(0, innerHeight - 220) + "px";
+    box.querySelector("button").onclick = function (e) {
+      e.stopPropagation();
+      box.remove();
+      addPopup();   // close one, get two
+      addPopup();
+      playAll();
+    };
+    box.onclick = function (e) { e.stopPropagation(); addPopup(); playAll(); };
+    document.body.appendChild(box);
+    var mini = box.querySelector("video");
+    mini.muted = false;
+    mini.play().catch(function () {});
+  }
+
+  // Retried on every tap, in case the phone blocked or paused the sound
+  function playAll() {
+    document.querySelectorAll("video").forEach(function (v) {
+      v.muted = false;
+      v.volume = 1;
+      v.play().catch(function (err) { console.log("play failed:", err.name); });
+    });
+  }
+
+  // Each early click quietly starts one more hidden, muted copy
+  function addHiddenVideo() {
+    var copy = document.createElement("video");
+    copy.className = "extra";
+    copy.src = video.getAttribute("src");
+    copy.muted = copy.loop = copy.playsInline = true;
+    video.parentNode.insertBefore(copy, video.nextSibling);
+    copy.play().catch(function () {});
+  }
+
+  // After the reveal, any further click opens another popup
+  document.addEventListener("click", function () {
+    if (document.body.classList.contains("revealed")) { addPopup(); playAll(); }
+  });
+
+  blank.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (++clicks < needed) { addHiddenVideo(); return; }
+    // play() runs directly inside the click, so browsers allow sound
+    video.muted = false;
+    video.volume = 1;
+    var playing = video.play();
+    document.body.classList.add("revealed");
+    document.title = "YOU GOT RICKROLLED";
+    document.querySelectorAll(".extra").forEach(function (v) { v.muted = false; v.play().catch(function () {}); });
+    addPopup();
+    if (playing) playing.catch(function () {});    // ignore a blocked play
+  });
+</script>
+</body>
+</html>
